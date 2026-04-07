@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SweetDrop — La beguda que canvia de color</title>
+<style>
+  :root {
+    --arctic-main: #0284c7; --arctic-light: #e0f2fe; --arctic-dark: #0c447c;
+    --dusk-main: #7c3aed; --dusk-light: #ede9fe; --dusk-dark: #3c3489;
+    --bloom-main: #db2777; --bloom-light: #fce7f3; --bloom-dark: #72243e;
+    --sol-main: #d97706; --sol-light: #fef3c7; --sol-dark: #633806;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #faf8f5; color: #1e1147; }
+  
+  /* NAV */
+  nav { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid #e8ddd0; padding: 0 5vw; display: flex; align-items: center; gap: 8px; height: 60px; }
+  .nav-brand { font-size: 22px; font-weight: 700; color: #1e1147; margin-right: auto; text-decoration: none; }
+  .nav-brand span { color: #7c3aed; }
+  .nav-pill { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; text-decoration: none; transition: all .2s; }
+  .nav-pill:hover { filter: brightness(0.9); }
+  .p-arctic { background: var(--arctic-light); color: var(--arctic-dark); }
+  .p-dusk   { background: var(--dusk-light);   color: var(--dusk-dark);   }
+  .p-bloom  { background: var(--bloom-light);  color: var(--bloom-dark);  }
+  .p-sol    { background: var(--sol-light);    color: var(--sol-dark);    }
+
+  /* HERO */
+  .hero { min-height: 88vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 5vw; background: linear-gradient(160deg,#f5f3ff 0%,#fdf2f8 50%,#f0f9ff 100%); position: relative; overflow: hidden; }
+  .hero::before { content:''; position:absolute; top:-100px; left:-100px; width:400px; height:400px; border-radius:50%; background:rgba(139,92,246,0.08); pointer-events:none; }
+  .hero::after { content:''; position:absolute; bottom:-80px; right:-80px; width:300px; height:300px; border-radius:50%; background:rgba(236,72,153,0.07); pointer-events:none; }
+  .hero-badge { background:#ede9fe; color:#5b21b6; font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; padding:6px 16px; border-radius:20px; margin-bottom:20px; display:inline-block; }
+  .hero-brand { font-size: clamp(56px,10vw,96px); font-weight: 800; line-height: 1; letter-spacing: -3px; }
+  .hero-brand .sweet { color: #1e1147; }
+  .hero-brand .drop  { color: #7c3aed; }
+  .hero-sub { font-size: clamp(16px,2.5vw,22px); color: #6b7280; margin: 16px 0 32px; max-width: 520px; }
+  .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary { padding: 14px 32px; border-radius: 30px; font-size: 15px; font-weight: 700; background: #7c3aed; color: #fff; text-decoration: none; transition: all .2s; }
+  .btn-primary:hover { background: #6d28d9; transform: translateY(-1px); }
+  .btn-ghost { padding: 14px 32px; border-radius: 30px; font-size: 15px; font-weight: 600; background: transparent; color: #7c3aed; border: 2px solid #7c3aed; text-decoration: none; transition: all .2s; }
+  .btn-ghost:hover { background: #ede9fe; }
+  .flavor-dots { display: flex; gap: 10px; justify-content: center; margin-top: 36px; }
+  .flavor-dot-big { width: 18px; height: 18px; border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.3);opacity:.7} }
+
+  /* FLAVORS GRID */
+  .section { padding: 80px 5vw; }
+  .section-title { font-size: clamp(28px,4vw,42px); font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+  .section-sub { font-size: 16px; color: #6b7280; margin-bottom: 48px; }
+  .flavors-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+  .flavor-card { background: #fff; border-radius: 20px; overflow: hidden; border: 1px solid #e8ddd0; transition: all .25s; cursor: pointer; text-decoration: none; display: block; }
+  .flavor-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+  .flavor-card-top { height: 160px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .flavor-card-top .circle { width: 90px; height: 90px; border-radius: 50%; }
+  .flavor-card-body { padding: 20px; }
+  .flavor-card-name { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .flavor-card-sub { font-size: 13px; color: #6b7280; margin-bottom: 12px; }
+  .flavor-card-change { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; display: inline-block; }
+  .flavor-card-arrow { float: right; font-size: 20px; margin-top: -2px; }
+
+  /* PRODUCT PAGE */
+  .product-page { display: none; }
+  .product-page.active { display: block; }
+  .product-hero { padding: 60px 5vw 0; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; max-width: 1100px; margin: 0 auto; }
+  @media(max-width:700px){ .product-hero{grid-template-columns:1fr;} .nav-pill{font-size:11px;padding:5px 10px;} }
+  .product-visual { display: flex; justify-content: center; }
+  .bottle-mock { width: 180px; height: 360px; border-radius: 24px 24px 18px 18px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .bottle-inner { text-align: center; z-index: 1; }
+  .bottle-brand { font-size: 20px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+  .bottle-name { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 4px; }
+  .product-info { }
+  .product-badge { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 5px 14px; border-radius: 20px; margin-bottom: 16px; display: inline-block; }
+  .product-name { font-size: clamp(38px,6vw,64px); font-weight: 900; letter-spacing: -2px; line-height: 1; margin-bottom: 6px; }
+  .product-sub  { font-size: 20px; margin-bottom: 24px; }
+  .product-desc { font-size: 15px; color: #4b5563; line-height: 1.7; margin-bottom: 28px; }
+  .badges-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .badge-item { font-size: 12px; font-weight: 600; padding: 5px 13px; border-radius: 20px; border: 1px solid; }
+  .color-demo { display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-radius: 14px; margin-bottom: 28px; }
+  .color-demo-block { flex: 1; padding: 12px; border-radius: 10px; text-align: center; }
+  .color-demo-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+  .color-demo-val { font-size: 16px; font-weight: 700; }
+  .color-arrow { font-size: 24px; color: #9ca3af; }
+  .product-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* TABS */
+  .product-tabs-section { padding: 48px 5vw; max-width: 1100px; margin: 0 auto; }
+  .tabs-nav { display: flex; gap: 4px; border-bottom: 2px solid #e5e7eb; margin-bottom: 32px; overflow-x: auto; }
+  .tab-btn { padding: 10px 20px; font-size: 14px; font-weight: 600; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: #6b7280; transition: all .2s; white-space: nowrap; }
+  .tab-btn.active { color: #1e1147; border-bottom-color: currentColor; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* NUTRITION TABLE */
+  .nutri-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .nutri-table th { background: #1e1147; color: #fff; padding: 10px 14px; text-align: left; font-size: 13px; }
+  .nutri-table th:last-child { text-align: right; }
+  .nutri-table td { padding: 8px 14px; border-bottom: 1px solid #f0ece6; }
+  .nutri-table td:last-child { text-align: right; font-weight: 600; }
+  .nutri-table tr.sub td { padding-left: 28px; color: #6b7280; font-size: 13px; }
+  .nutri-table tr:nth-child(even) td { background: #faf8f5; }
+  .nutri-table tr.highlight td { color: #7c3aed; font-weight: 700; }
+  .nutri-note { font-size: 12px; color: #9ca3af; margin-top: 10px; }
+
+  /* INGREDIENTS */
+  .ingredients-block { background: #faf8f5; border-radius: 14px; padding: 24px; border: 1px solid #e8ddd0; }
+  .ingredients-block h4 { font-size: 14px; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .ingredients-block p { font-size: 14px; line-height: 1.7; color: #374151; }
+  .allergen-box { margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid; font-size: 13px; }
+
+  /* QR SECTION */
+  .qr-section { background: #f5f3ff; border-radius: 20px; padding: 32px; display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+  .qr-box { background: #fff; padding: 16px; border-radius: 14px; border: 1px solid #e8ddd0; flex-shrink: 0; }
+  .qr-box canvas { display: block; }
+  .qr-info h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .qr-info p { font-size: 14px; color: #4b5563; line-height: 1.6; margin-bottom: 12px; }
+  .qr-url { font-family: monospace; font-size: 13px; background: #ede9fe; color: #4c1d95; padding: 6px 12px; border-radius: 8px; display: inline-block; }
+
+  /* COMPANY INFO */
+  .company-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .company-card { background: #fff; border-radius: 14px; padding: 20px; border: 1px solid #e8ddd0; }
+  .company-card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #9ca3af; margin-bottom: 6px; }
+  .company-card-value { font-size: 15px; font-weight: 600; color: #1e1147; line-height: 1.4; }
+
+  /* FOOTER */
+  footer { background: #1e1147; color: #fff; padding: 48px 5vw 24px; margin-top: 80px; }
+  footer .footer-top { display: flex; gap: 48px; flex-wrap: wrap; margin-bottom: 32px; }
+  footer h4 { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #a78bfa; margin-bottom: 14px; }
+  footer p, footer a { font-size: 13px; color: #9ca3af; line-height: 1.8; text-decoration: none; display: block; }
+  footer a:hover { color: #fff; }
+  footer .footer-bottom { border-top: 1px solid #2d2067; padding-top: 20px; font-size: 12px; color: #6b7280; }
+  .legal-note { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #9ca3af; line-height: 1.6; margin-top: 12px; }
+
+  /* HOME shown */
+  #home { }
+  #home.hidden, .product-page:not(.active) { display: none; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="#" onclick="showHome()"><span>Sweet</span>Drop</a>
+  <a class="nav-pill p-arctic" href="#" onclick="showProduct('arctic')">Arctic</a>
+  <a class="nav-pill p-dusk"   href="#" onclick="showProduct('dusk')">Dusk</a>
+  <a class="nav-pill p-bloom"  href="#" onclick="showProduct('bloom')">Bloom</a>
+  <a class="nav-pill p-sol"    href="#" onclick="showProduct('sol')">Sol</a>
+</nav>
+
+<!-- HOME -->
+<div id="home">
+  <div class="hero">
+    <div class="hero-badge">Beguda botànica funcional · 330 ml</div>
+    <h1 class="hero-brand"><span class="sweet">Sweet</span><span class="drop">Drop</span></h1>
+    <p class="hero-sub">La beguda que canvia de color segons la temperatura. 100% natural, sense sucre afegit, vegana i lliure de gluten.</p>
+    <div class="hero-cta">
+      <a href="#sabors" class="btn-primary">Descobreix els sabors</a>
+      <a href="#empresa" class="btn-ghost">Sobre nosaltres</a>
+    </div>
+    <div class="flavor-dots">
+      <div class="flavor-dot-big" style="background:#38bdf8;animation-delay:0s"></div>
+      <div class="flavor-dot-big" style="background:#8b5cf6;animation-delay:.3s"></div>
+      <div class="flavor-dot-big" style="background:#ec4899;animation-delay:.6s"></div>
+      <div class="flavor-dot-big" style="background:#f59e0b;animation-delay:.9s"></div>
+    </div>
+  </div>
+
+  <div class="section" id="sabors">
+    <div style="max-width:1100px;margin:0 auto">
+      <h2 class="section-title">Els 4 sabors</h2>
+      <p class="section-sub">Cada sabor té el seu propi canvi de color. Serveix-lo ben fred i gaudeix de la màgia.</p>
+      <div class="flavors-grid">
+        <a class="flavor-card" href="#" onclick="showProduct('arctic')">
+          <div class="flavor-card-top" style="background:var(--arctic-light)">
+            <div class="circle" style="background:linear-gradient(135deg,#38bdf8,#0ea5e9)"></div>
+          </div>
+          <div class="flavor-card-body">
+            <div class="flavor-card-name" style="color:var(--arctic-dark)">Arctic</div>
+            <div class="flavor-card-sub">Nabiu i Menta</div>
+            <span class="flavor-card-change" style="background:#bae6fd;color:#0c447c">Blau → Turquesa</span>
+            <span class="flavor-card-arrow" style="color:var(--arctic-main)">→</span>
+          </div>
+        </a>
+        <a class="flavor-card" href="#" onclick="showProduct('dusk')">
+          <div class="flavor-card-top" style="background:var(--dusk-light)">
+            <div class="circle" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed)"></div>
+          </div>
+          <div class="flavor-card-body">
+            <div class="flavor-card-name" style="color:var(--dusk-dark)">Dusk</div>
+            <div class="flavor-card-sub">Raïm i Lavanda</div>
+            <span class="flavor-card-change" style="background:#ddd6fe;color:#3c3489">Violeta → Lila</span>
+            <span class="flavor-card-arrow" style="color:var(--dusk-main)">→</span>
+          </div>
+        </a>
+        <a class="flavor-card" href="#" onclick="showProduct('bloom')">
+          <div class="flavor-card-top" style="background:var(--bloom-light)">
+            <div class="circle" style="background:linear-gradient(135deg,#ec4899,#db2777)"></div>
+          </div>
+          <div class="flavor-card-body">
+            <div class="flavor-card-name" style="color:var(--bloom-dark)">Bloom</div>
+            <div class="flavor-card-sub">Maduixa i Hibisc</div>
+            <span class="flavor-card-change" style="background:#fbcfe8;color:#72243e">Rosa → Coral</span>
+            <span class="flavor-card-arrow" style="color:var(--bloom-main)">→</span>
+          </div>
+        </a>
+        <a class="flavor-card" href="#" onclick="showProduct('sol')">
+          <div class="flavor-card-top" style="background:var(--sol-light)">
+            <div class="circle" style="background:linear-gradient(135deg,#f59e0b,#d97706)"></div>
+          </div>
+          <div class="flavor-card-body">
+            <div class="flavor-card-name" style="color:var(--sol-dark)">Sol</div>
+            <div class="flavor-card-sub">Mango i Cúrcuma</div>
+            <span class="flavor-card-change" style="background:#fde68a;color:#633806">Groc → Ambre</span>
+            <span class="flavor-card-arrow" style="color:var(--sol-main)">→</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="empresa" style="background:#fff">
+    <div style="max-width:1100px;margin:0 auto">
+      <h2 class="section-title">L'empresa</h2>
+      <p class="section-sub">SweetDrop, SL — Fabricat a Catalunya amb ingredients botànics naturals.</p>
+      <div class="company-grid">
+        <div class="company-card"><div class="company-card-label">Raó social</div><div class="company-card-value">SweetDrop, SL</div></div>
+        <div class="company-card"><div class="company-card-label">Adreça</div><div class="company-card-value">Carrer B, nº 12<br>Pol. Ind. Zona Franca<br>08040 Barcelona</div></div>
+        <div class="company-card"><div class="company-card-label">Reg. Sanitari</div><div class="company-card-value">ES 08.00123/B</div></div>
+        <div class="company-card"><div class="company-card-label">Contacte</div><div class="company-card-value">info@sweetdrop.com<br>sweetdrop.com</div></div>
+        <div class="company-card"><div class="company-card-label">Xarxes socials</div><div class="company-card-value">@sweetdrop<br>#SweetDropMoment</div></div>
+        <div class="company-card"><div class="company-card-label">Fabricació</div><div class="company-card-value">Catalunya, Espanya<br>100% Fabricat a casa</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT PAGES -->
+<div id="page-arctic" class="product-page">
+  <div class="product-hero">
+    <div class="product-visual">
+      <div class="bottle-mock" style="background:linear-gradient(180deg,#0ea5e9 0%,#38bdf8 50%,#7dd3fc 100%)">
+        <div class="bottle-inner">
+          <div class="bottle-brand">SweetDrop</div>
+          <div class="bottle-name">Arctic</div>
+        </div>
+      </div>
+    </div>
+    <div class="product-info">
+      <span class="product-badge" style="background:#e0f2fe;color:#0c447c">Nabiu i Menta · 330 ml</span>
+      <div class="product-name" style="color:#0c447c">Arctic</div>
+      <div class="product-sub" style="color:#0284c7">Nabiu silvestre i Menta polar</div>
+      <p class="product-desc">Una explosió de nabiu silvestre amb un toc refrescant de menta polar. Servit ben fred, la beguda mostra un blau intens que vira a turquesa en escalfar-se. Perfecta per als moments en què necessites energia i frescor.</p>
+      <div class="badges-row">
+        <span class="badge-item" style="background:#e0f2fe;color:#0c447c;border-color:#0284c7">100% Natural</span>
+        <span class="badge-item" style="background:#e0f2fe;color:#0c447c;border-color:#0284c7">0g sucre afegit</span>
+        <span class="badge-item" style="background:#e0f2fe;color:#0c447c;border-color:#0284c7">Vegà</span>
+        <span class="badge-item" style="background:#e0f2fe;color:#0c447c;border-color:#0284c7">Sense gluten</span>
+      </div>
+      <div class="color-demo" style="background:#e0f2fe">
+        <div class="color-demo-block" style="background:#1d4ed8;color:#fff"><div class="color-demo-label">FRED</div><div class="color-demo-val">Blau intens</div></div>
+        <div class="color-arrow">→</div>
+        <div class="color-demo-block" style="background:#22d3ee;color:#164e63"><div class="color-demo-label">CALENT</div><div class="color-demo-val">Turquesa</div></div>
+      </div>
+      <div class="product-cta"><a href="#" class="btn-primary" style="background:#0284c7" onclick="document.getElementById('tabs-arctic').scrollIntoView({behavior:'smooth'})">Veure informació completa</a></div>
+    </div>
+  </div>
+  <div class="product-tabs-section" id="tabs-arctic">
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(this,'arctic','nutri')">Taula nutricional</button>
+      <button class="tab-btn" onclick="switchTab(this,'arctic','ingr')">Ingredients</button>
+      <button class="tab-btn" onclick="switchTab(this,'arctic','legal')">Informació legal</button>
+      <button class="tab-btn" onclick="switchTab(this,'arctic','qr')">Codi QR</button>
+    </div>
+    <div id="tab-arctic-nutri" class="tab-pane active">
+      <table class="nutri-table"><thead><tr><th>Per 100 ml</th><th>Quantitat</th><th>% VRN*</th></tr></thead><tbody>
+        <tr><td><b>Energia</b></td><td>105 kJ / 25 kcal</td><td>—</td></tr>
+        <tr><td><b>Greixos</b></td><td>0,0 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals saturats</td><td>0,0 g</td><td>—</td></tr>
+        <tr><td><b>Hidrats de carboni</b></td><td>5,8 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals sucres</td><td>5,2 g</td><td>—</td></tr>
+        <tr><td>Fibra alimentària</td><td>0,2 g</td><td>—</td></tr>
+        <tr><td>Proteïnes</td><td>0,1 g</td><td>—</td></tr>
+        <tr><td>Sal</td><td>0,01 g</td><td>—</td></tr>
+        <tr class="highlight"><td>Vitamina C</td><td>80 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B6</td><td>1,4 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B12</td><td>2,5 μg</td><td>100%</td></tr>
+      </tbody></table>
+      <p class="nutri-note">* VRN: Valor de Referència Nutricional per a adults (2.000 kcal/dia). Els sucres presents provenen naturalment de la fruita. Sense sucres afegits.</p>
+    </div>
+    <div id="tab-arctic-ingr" class="tab-pane">
+      <div class="ingredients-block">
+        <h4>Ingredients (ordre decreixent de pes)</h4>
+        <p>Aigua, puré de nabiu (15%), suc de poma concentrat, infusió de fulles de menta, suc de llimona, extracte de flor de papallona blava (<i>Clitoria ternatea</i>), vitamina C (àcid ascòrbic), vitamina B6 (clorhidrat de piridoxina), vitamina B12 (cianocobalamina), extracte d'ashwagandha, aromes naturals.</p>
+        <div class="allergen-box" style="background:#f0fdf4;border-color:#16a34a;color:#166534"><b>AL·LÈRGENS:</b> Sense al·lèrgens de declaració obligatòria.</div>
+      </div>
+    </div>
+    <div id="tab-arctic-legal" class="tab-pane">
+      <div class="company-grid">
+        <div class="company-card"><div class="company-card-label">Empresa</div><div class="company-card-value">SweetDrop, SL</div></div>
+        <div class="company-card"><div class="company-card-label">Adreça</div><div class="company-card-value">Carrer B, nº 12, Pol. Ind. Zona Franca, 08040 Barcelona</div></div>
+        <div class="company-card"><div class="company-card-label">Reg. Sanitari</div><div class="company-card-value">ES 08.00123/B</div></div>
+        <div class="company-card"><div class="company-card-label">Referència</div><div class="company-card-value">SD-ARC-330</div></div>
+        <div class="company-card"><div class="company-card-label">EAN-13</div><div class="company-card-value">8 437012 345678</div></div>
+        <div class="company-card"><div class="company-card-label">Volum net</div><div class="company-card-value">330 ml</div></div>
+        <div class="company-card"><div class="company-card-label">Caducitat</div><div class="company-card-value">Veure fons de l'ampolla</div></div>
+        <div class="company-card"><div class="company-card-label">Conservació</div><div class="company-card-value">Lloc fresc i sec. Un cop obert, nevera 0–4°C. Consumir en 5 dies.</div></div>
+        <div class="company-card"><div class="company-card-label">Advertències</div><div class="company-card-value">No recomanat per a menors de 14 anys. Sense sucres afegits.</div></div>
+      </div>
+    </div>
+    <div id="tab-arctic-qr" class="tab-pane">
+      <div class="qr-section">
+        <div class="qr-box"><canvas id="qr-arctic" width="200" height="200"></canvas></div>
+        <div class="qr-info">
+          <h3 style="color:#0284c7">QR — SweetDrop Arctic</h3>
+          <p>Escaneja aquest codi QR per accedir a la pàgina del producte Arctic amb tota la informació nutricional, ingredients i dades de l'empresa.</p>
+          <p>Ideal per posar a l'etiqueta posterior de l'ampolla. Quan el client l'escaneja, arriba directament a aquesta pàgina.</p>
+          <div class="qr-url">sweetdrop.com/arctic</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-dusk" class="product-page">
+  <div class="product-hero">
+    <div class="product-visual">
+      <div class="bottle-mock" style="background:linear-gradient(180deg,#6d28d9 0%,#8b5cf6 50%,#c4b5fd 100%)">
+        <div class="bottle-inner">
+          <div class="bottle-brand">SweetDrop</div>
+          <div class="bottle-name">Dusk</div>
+        </div>
+      </div>
+    </div>
+    <div class="product-info">
+      <span class="product-badge" style="background:#ede9fe;color:#3c3489">Raïm i Lavanda · 330 ml</span>
+      <div class="product-name" style="color:#3c3489">Dusk</div>
+      <div class="product-sub" style="color:#7c3aed">Raïm negre i Lavanda</div>
+      <p class="product-desc">La sofisticació del raïm negre amb la delicadesa floral de la lavanda. Un violeta intens que vira a un lila suau. Perfecta per als moments de calma i concentració, gràcies al ginkgo biloba.</p>
+      <div class="badges-row">
+        <span class="badge-item" style="background:#ede9fe;color:#3c3489;border-color:#7c3aed">100% Natural</span>
+        <span class="badge-item" style="background:#ede9fe;color:#3c3489;border-color:#7c3aed">0g sucre afegit</span>
+        <span class="badge-item" style="background:#ede9fe;color:#3c3489;border-color:#7c3aed">Vegà</span>
+        <span class="badge-item" style="background:#ede9fe;color:#3c3489;border-color:#7c3aed">Sense gluten</span>
+      </div>
+      <div class="color-demo" style="background:#ede9fe">
+        <div class="color-demo-block" style="background:#5b21b6;color:#fff"><div class="color-demo-label">FRED</div><div class="color-demo-val">Violeta intens</div></div>
+        <div class="color-arrow">→</div>
+        <div class="color-demo-block" style="background:#ddd6fe;color:#3c3489"><div class="color-demo-label">CALENT</div><div class="color-demo-val">Lila suau</div></div>
+      </div>
+      <div class="product-cta"><a href="#" class="btn-primary" style="background:#7c3aed" onclick="document.getElementById('tabs-dusk').scrollIntoView({behavior:'smooth'})">Veure informació completa</a></div>
+    </div>
+  </div>
+  <div class="product-tabs-section" id="tabs-dusk">
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(this,'dusk','nutri')">Taula nutricional</button>
+      <button class="tab-btn" onclick="switchTab(this,'dusk','ingr')">Ingredients</button>
+      <button class="tab-btn" onclick="switchTab(this,'dusk','legal')">Informació legal</button>
+      <button class="tab-btn" onclick="switchTab(this,'dusk','qr')">Codi QR</button>
+    </div>
+    <div id="tab-dusk-nutri" class="tab-pane active">
+      <table class="nutri-table"><thead><tr><th>Per 100 ml</th><th>Quantitat</th><th>% VRN*</th></tr></thead><tbody>
+        <tr><td><b>Energia</b></td><td>110 kJ / 26 kcal</td><td>—</td></tr>
+        <tr><td><b>Greixos</b></td><td>0,0 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals saturats</td><td>0,0 g</td><td>—</td></tr>
+        <tr><td><b>Hidrats de carboni</b></td><td>6,1 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals sucres</td><td>5,5 g</td><td>—</td></tr>
+        <tr><td>Fibra alimentària</td><td>0,3 g</td><td>—</td></tr>
+        <tr><td>Proteïnes</td><td>0,1 g</td><td>—</td></tr>
+        <tr><td>Sal</td><td>0,01 g</td><td>—</td></tr>
+        <tr class="highlight"><td>Vitamina C</td><td>80 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B6</td><td>1,4 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B12</td><td>2,5 μg</td><td>100%</td></tr>
+      </tbody></table>
+      <p class="nutri-note">* VRN: Valor de Referència Nutricional. Els sucres presents provenen del raïm. Sense sucres afegits. ⚠ El raïm pot contenir sulfits naturals. Verificar el contingut en la formulació final.</p>
+    </div>
+    <div id="tab-dusk-ingr" class="tab-pane">
+      <div class="ingredients-block">
+        <h4>Ingredients (ordre decreixent de pes)</h4>
+        <p>Aigua, puré de raïm negre (15%), suc de poma concentrat, infusió de flors de lavanda, suc de llimona, extracte de flor de papallona blava (<i>Clitoria ternatea</i>), extracte de pell de raïm negre (antocianines), vitamina C (àcid ascòrbic), vitamina B6 (clorhidrat de piridoxina), vitamina B12 (cianocobalamina), extracte de ginkgo biloba, aromes naturals.</p>
+        <div class="allergen-box" style="background:#fefce8;border-color:#ca8a04;color:#854d0e"><b>⚠ AL·LÈRGENS:</b> El raïm negre pot contenir sulfits naturals (≥ 10 mg/kg). Verificar contingut final i declarar-ho si escau: <i>"Conté: sulfits"</i>.</div>
+      </div>
+    </div>
+    <div id="tab-dusk-legal" class="tab-pane">
+      <div class="company-grid">
+        <div class="company-card"><div class="company-card-label">Empresa</div><div class="company-card-value">SweetDrop, SL</div></div>
+        <div class="company-card"><div class="company-card-label">Adreça</div><div class="company-card-value">Carrer B, nº 12, Pol. Ind. Zona Franca, 08040 Barcelona</div></div>
+        <div class="company-card"><div class="company-card-label">Reg. Sanitari</div><div class="company-card-value">ES 08.00123/B</div></div>
+        <div class="company-card"><div class="company-card-label">Referència</div><div class="company-card-value">SD-DSK-330</div></div>
+        <div class="company-card"><div class="company-card-label">EAN-13</div><div class="company-card-value">8 437000 123456</div></div>
+        <div class="company-card"><div class="company-card-label">Caducitat</div><div class="company-card-value">Veure fons de l'ampolla</div></div>
+        <div class="company-card"><div class="company-card-label">Conservació</div><div class="company-card-value">Lloc fresc i sec. Un cop obert, nevera 0–4°C. Consumir en 5 dies.</div></div>
+        <div class="company-card"><div class="company-card-label">Advertències</div><div class="company-card-value">No recomanat per a menors de 14 anys.</div></div>
+      </div>
+    </div>
+    <div id="tab-dusk-qr" class="tab-pane">
+      <div class="qr-section" style="background:#f5f3ff">
+        <div class="qr-box"><canvas id="qr-dusk" width="200" height="200"></canvas></div>
+        <div class="qr-info">
+          <h3 style="color:#7c3aed">QR — SweetDrop Dusk</h3>
+          <p>Escaneja per accedir a tota la informació del producte Dusk: ingredients, taula nutricional i dades legals.</p>
+          <div class="qr-url">sweetdrop.com/dusk</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-bloom" class="product-page">
+  <div class="product-hero">
+    <div class="product-visual">
+      <div class="bottle-mock" style="background:linear-gradient(180deg,#be185d 0%,#ec4899 50%,#f9a8d4 100%)">
+        <div class="bottle-inner">
+          <div class="bottle-brand">SweetDrop</div>
+          <div class="bottle-name">Bloom</div>
+        </div>
+      </div>
+    </div>
+    <div class="product-info">
+      <span class="product-badge" style="background:#fce7f3;color:#72243e">Maduixa i Hibisc · 330 ml</span>
+      <div class="product-name" style="color:#72243e">Bloom</div>
+      <div class="product-sub" style="color:#db2777">Maduixa silvestre i Hibisc</div>
+      <p class="product-desc">La dolçor de la maduixa silvestre amb la intensitat floral de l'hibisc. Un rosa coral vibrant que canvia a taronja suau. Carregat d'ashwagandha per al benestar diari i la gestió de l'estrès.</p>
+      <div class="badges-row">
+        <span class="badge-item" style="background:#fce7f3;color:#72243e;border-color:#db2777">100% Natural</span>
+        <span class="badge-item" style="background:#fce7f3;color:#72243e;border-color:#db2777">0g sucre afegit</span>
+        <span class="badge-item" style="background:#fce7f3;color:#72243e;border-color:#db2777">Vegà</span>
+        <span class="badge-item" style="background:#fce7f3;color:#72243e;border-color:#db2777">Sense gluten</span>
+      </div>
+      <div class="color-demo" style="background:#fce7f3">
+        <div class="color-demo-block" style="background:#be185d;color:#fff"><div class="color-demo-label">FRED</div><div class="color-demo-val">Rosa coral</div></div>
+        <div class="color-arrow">→</div>
+        <div class="color-demo-block" style="background:#fed7aa;color:#7c2d12"><div class="color-demo-label">CALENT</div><div class="color-demo-val">Taronja suau</div></div>
+      </div>
+      <div class="product-cta"><a href="#" class="btn-primary" style="background:#db2777" onclick="document.getElementById('tabs-bloom').scrollIntoView({behavior:'smooth'})">Veure informació completa</a></div>
+    </div>
+  </div>
+  <div class="product-tabs-section" id="tabs-bloom">
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(this,'bloom','nutri')">Taula nutricional</button>
+      <button class="tab-btn" onclick="switchTab(this,'bloom','ingr')">Ingredients</button>
+      <button class="tab-btn" onclick="switchTab(this,'bloom','legal')">Informació legal</button>
+      <button class="tab-btn" onclick="switchTab(this,'bloom','qr')">Codi QR</button>
+    </div>
+    <div id="tab-bloom-nutri" class="tab-pane active">
+      <table class="nutri-table"><thead><tr><th>Per 100 ml</th><th>Quantitat</th><th>% VRN*</th></tr></thead><tbody>
+        <tr><td><b>Energia</b></td><td>100 kJ / 24 kcal</td><td>—</td></tr>
+        <tr><td><b>Greixos</b></td><td>0,0 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals saturats</td><td>0,0 g</td><td>—</td></tr>
+        <tr><td><b>Hidrats de carboni</b></td><td>5,5 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals sucres</td><td>4,9 g</td><td>—</td></tr>
+        <tr><td>Fibra alimentària</td><td>0,4 g</td><td>—</td></tr>
+        <tr><td>Proteïnes</td><td>0,1 g</td><td>—</td></tr>
+        <tr><td>Sal</td><td>0,01 g</td><td>—</td></tr>
+        <tr class="highlight"><td>Vitamina C</td><td>80 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B6</td><td>1,4 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B12</td><td>2,5 μg</td><td>100%</td></tr>
+      </tbody></table>
+      <p class="nutri-note">* VRN: Valor de Referència Nutricional. Bloom és el sabor amb menys calories (24 kcal/100ml) i més fibra (0,4 g) de la gamma.</p>
+    </div>
+    <div id="tab-bloom-ingr" class="tab-pane">
+      <div class="ingredients-block">
+        <h4>Ingredients (ordre decreixent de pes)</h4>
+        <p>Aigua, puré de maduixa (15%), suc de poma concentrat, infusió de flors d'hibisc, suc de llimona, vitamina C (àcid ascòrbic), vitamina B6 (clorhidrat de piridoxina), vitamina B12 (cianocobalamina), extracte d'ashwagandha, aromes naturals.</p>
+        <div class="allergen-box" style="background:#f0fdf4;border-color:#16a34a;color:#166534"><b>AL·LÈRGENS:</b> Sense al·lèrgens de declaració obligatòria.</div>
+      </div>
+    </div>
+    <div id="tab-bloom-legal" class="tab-pane">
+      <div class="company-grid">
+        <div class="company-card"><div class="company-card-label">Empresa</div><div class="company-card-value">SweetDrop, SL</div></div>
+        <div class="company-card"><div class="company-card-label">Adreça</div><div class="company-card-value">Carrer B, nº 12, Pol. Ind. Zona Franca, 08040 Barcelona</div></div>
+        <div class="company-card"><div class="company-card-label">Reg. Sanitari</div><div class="company-card-value">ES 08.00123/B</div></div>
+        <div class="company-card"><div class="company-card-label">Referència</div><div class="company-card-value">SD-BLM-330</div></div>
+        <div class="company-card"><div class="company-card-label">EAN-13</div><div class="company-card-value">5 432109 876543</div></div>
+        <div class="company-card"><div class="company-card-label">Caducitat</div><div class="company-card-value">Veure fons de l'ampolla</div></div>
+        <div class="company-card"><div class="company-card-label">Conservació</div><div class="company-card-value">Lloc fresc i sec. Un cop obert, nevera 0–4°C. Consumir en 5 dies.</div></div>
+        <div class="company-card"><div class="company-card-label">Advertències</div><div class="company-card-value">No recomanat per a menors de 14 anys.</div></div>
+      </div>
+    </div>
+    <div id="tab-bloom-qr" class="tab-pane">
+      <div class="qr-section" style="background:#fdf2f8">
+        <div class="qr-box"><canvas id="qr-bloom" width="200" height="200"></canvas></div>
+        <div class="qr-info">
+          <h3 style="color:#db2777">QR — SweetDrop Bloom</h3>
+          <p>Escaneja per accedir a tota la informació del producte Bloom.</p>
+          <div class="qr-url">sweetdrop.com/bloom</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="page-sol" class="product-page">
+  <div class="product-hero">
+    <div class="product-visual">
+      <div class="bottle-mock" style="background:linear-gradient(180deg,#b45309 0%,#f59e0b 50%,#fde68a 100%)">
+        <div class="bottle-inner">
+          <div class="bottle-brand">SweetDrop</div>
+          <div class="bottle-name">Sol</div>
+        </div>
+      </div>
+    </div>
+    <div class="product-info">
+      <span class="product-badge" style="background:#fef3c7;color:#633806">Mango i Cúrcuma · 330 ml</span>
+      <div class="product-name" style="color:#633806">Sol</div>
+      <div class="product-sub" style="color:#d97706">Mango madur i Cúrcuma</div>
+      <p class="product-desc">La dolçor tropical del mango madur amb la calidesa de la cúrcuma. Un groc viu i lluminós que vira a ambre daurat. Enriquit amb gingebre per a una sensació reconfortant de benestar.</p>
+      <div class="badges-row">
+        <span class="badge-item" style="background:#fef3c7;color:#633806;border-color:#d97706">100% Natural</span>
+        <span class="badge-item" style="background:#fef3c7;color:#633806;border-color:#d97706">0g sucre afegit</span>
+        <span class="badge-item" style="background:#fef3c7;color:#633806;border-color:#d97706">Vegà</span>
+        <span class="badge-item" style="background:#fef3c7;color:#633806;border-color:#d97706">Sense gluten</span>
+      </div>
+      <div class="color-demo" style="background:#fef3c7">
+        <div class="color-demo-block" style="background:#eab308;color:#422006"><div class="color-demo-label">FRED</div><div class="color-demo-val">Groc viu</div></div>
+        <div class="color-arrow">→</div>
+        <div class="color-demo-block" style="background:#b45309;color:#fff"><div class="color-demo-label">CALENT</div><div class="color-demo-val">Ambre daurat</div></div>
+      </div>
+      <div class="product-cta"><a href="#" class="btn-primary" style="background:#d97706" onclick="document.getElementById('tabs-sol').scrollIntoView({behavior:'smooth'})">Veure informació completa</a></div>
+    </div>
+  </div>
+  <div class="product-tabs-section" id="tabs-sol">
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab(this,'sol','nutri')">Taula nutricional</button>
+      <button class="tab-btn" onclick="switchTab(this,'sol','ingr')">Ingredients</button>
+      <button class="tab-btn" onclick="switchTab(this,'sol','legal')">Informació legal</button>
+      <button class="tab-btn" onclick="switchTab(this,'sol','qr')">Codi QR</button>
+    </div>
+    <div id="tab-sol-nutri" class="tab-pane active">
+      <table class="nutri-table"><thead><tr><th>Per 100 ml</th><th>Quantitat</th><th>% VRN*</th></tr></thead><tbody>
+        <tr><td><b>Energia</b></td><td>118 kJ / 28 kcal</td><td>—</td></tr>
+        <tr><td><b>Greixos</b></td><td>0,0 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals saturats</td><td>0,0 g</td><td>—</td></tr>
+        <tr><td><b>Hidrats de carboni</b></td><td>6,5 g</td><td>—</td></tr>
+        <tr class="sub"><td>— dels quals sucres</td><td>6,0 g</td><td>—</td></tr>
+        <tr><td>Fibra alimentària</td><td>0,3 g</td><td>—</td></tr>
+        <tr><td>Proteïnes</td><td>0,2 g</td><td>—</td></tr>
+        <tr><td>Sal</td><td>0,01 g</td><td>—</td></tr>
+        <tr class="highlight"><td>Vitamina C</td><td>80 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B6</td><td>1,4 mg</td><td>100%</td></tr>
+        <tr class="highlight"><td>Vitamina B12</td><td>2,5 μg</td><td>100%</td></tr>
+      </tbody></table>
+      <p class="nutri-note">* VRN: Valor de Referència Nutricional. Sol és el sabor amb més energia (28 kcal/100ml) per la major proporció de mango (18%). ⚠ Pot contenir traces de fruits secs.</p>
+    </div>
+    <div id="tab-sol-ingr" class="tab-pane">
+      <div class="ingredients-block">
+        <h4>Ingredients (ordre decreixent de pes)</h4>
+        <p>Aigua, puré de mango (18%), suc de poma concentrat, infusió de cúrcuma, suc de taronja, suc de llimona, vitamina C (àcid ascòrbic), vitamina B6 (clorhidrat de piridoxina), vitamina B12 (cianocobalamina), extracte de gingebre, aromes naturals.</p>
+        <div class="allergen-box" style="background:#fefce8;border-color:#ca8a04;color:#854d0e"><b>⚠ AL·LÈRGENS:</b> Sense al·lèrgens de declaració obligatòria. <b>Pot contenir traces de fruits secs (cacauet, fruits de closca)</b> si es produeix en instal·lacions compartides.</div>
+      </div>
+    </div>
+    <div id="tab-sol-legal" class="tab-pane">
+      <div class="company-grid">
+        <div class="company-card"><div class="company-card-label">Empresa</div><div class="company-card-value">SweetDrop, SL</div></div>
+        <div class="company-card"><div class="company-card-label">Adreça</div><div class="company-card-value">Carrer B, nº 12, Pol. Ind. Zona Franca, 08040 Barcelona</div></div>
+        <div class="company-card"><div class="company-card-label">Reg. Sanitari</div><div class="company-card-value">ES 08.00123/B</div></div>
+        <div class="company-card"><div class="company-card-label">Referència</div><div class="company-card-value">SD-SOL-330</div></div>
+        <div class="company-card"><div class="company-card-label">EAN-13</div><div class="company-card-value">5 432109 876543</div></div>
+        <div class="company-card"><div class="company-card-label">Caducitat</div><div class="company-card-value">Veure fons de l'ampolla</div></div>
+        <div class="company-card"><div class="company-card-label">Conservació</div><div class="company-card-value">Lloc fresc i sec. Un cop obert, nevera 0–4°C. Consumir en 5 dies.</div></div>
+        <div class="company-card"><div class="company-card-label">Advertències</div><div class="company-card-value">No recomanat per a menors de 14 anys. Pot contenir traces de fruits secs.</div></div>
+      </div>
+    </div>
+    <div id="tab-sol-qr" class="tab-pane">
+      <div class="qr-section" style="background:#fffbeb">
+        <div class="qr-box"><canvas id="qr-sol" width="200" height="200"></canvas></div>
+        <div class="qr-info">
+          <h3 style="color:#d97706">QR — SweetDrop Sol</h3>
+          <p>Escaneja per accedir a tota la informació del producte Sol.</p>
+          <div class="qr-url">sweetdrop.com/sol</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-top">
+    <div>
+      <h4>SweetDrop</h4>
+      <p>La beguda botànica funcional<br>que canvia de color.</p>
+      <p style="margin-top:10px">sweetdrop.com</p>
+    </div>
+    <div>
+      <h4>Productes</h4>
+      <a href="#" onclick="showProduct('arctic')">Arctic — Nabiu i Menta</a>
+      <a href="#" onclick="showProduct('dusk')">Dusk — Raïm i Lavanda</a>
+      <a href="#" onclick="showProduct('bloom')">Bloom — Maduixa i Hibisc</a>
+      <a href="#" onclick="showProduct('sol')">Sol — Mango i Cúrcuma</a>
+    </div>
+    <div>
+      <h4>Empresa</h4>
+      <p>SweetDrop, SL</p>
+      <p>Carrer B, nº 12</p>
+      <p>Pol. Ind. Zona Franca</p>
+      <p>08040 Barcelona, Espanya</p>
+      <a href="mailto:info@sweetdrop.com" style="margin-top:8px">info@sweetdrop.com</a>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <p>Reg. San.: ES 08.00123/B</p>
+      <p>Fabricat a Catalunya</p>
+      <p>Tots els sabors: vegans,<br>lliures de gluten,<br>sense sucres afegits.</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 SweetDrop, SL — Projecte de Màrqueting · Batxillerat / FP · Curs 2024–2025</p>
+    <div class="legal-note">⚠ Nota legal: Aquesta pàgina web és un projecte educatiu. El Reg. San. ES 08.00123/B és fictici. Els valors nutricionals han estat estimats i no han estat analitzats en laboratori acreditat. Els codis EAN-13 mostrats són d'exemple. En un context real, tots aquests elements requereixen gestió i registre oficial.</div>
+  </div>
+</footer>
+
+<script>
+function showHome(){
+  document.getElementById('home').style.display='';
+  document.querySelectorAll('.product-page').forEach(p=>p.classList.remove('active'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showProduct(slug){
+  document.getElementById('home').style.display='none';
+  document.querySelectorAll('.product-page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page-'+slug);
+  if(pg){ pg.classList.add('active'); window.scrollTo({top:0,behavior:'smooth'}); }
+  generateQR(slug);
+}
+function switchTab(btn,flavor,tab){
+  btn.closest('.tabs-nav').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const section=btn.closest('.product-tabs-section');
+  section.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+flavor+'-'+tab).classList.add('active');
+  if(tab==='qr') generateQR(flavor);
+}
+
+// ── MINIMAL QR ENCODER (same as Python version, ported to JS) ─────────────
+function gfMult(a,b){
+  let r=0,mod=0x11d;
+  while(b){if(b&1)r^=a;a<<=1;if(a&0x100)a^=mod;b>>=1;}
+  return r;
+}
+function rsEncode(data){
+  const gen=[59,13,104,189,68,209,30,8,163,65,41,229,98,50,36,59];
+  const msg=[...data,...new Array(16).fill(0)];
+  for(let i=0;i<data.length;i++){
+    const c=msg[i];
+    if(c) gen.forEach((g,j)=>{ msg[i+j]^=gfMult(g,c); });
+  }
+  return msg.slice(data.length);
+}
+function buildQR(text){
+  const bytes=[...new TextEncoder().encode(text)];
+  const n=bytes.length;
+  let bits=[0,1,0,0];
+  for(let i=7;i>=0;i--) bits.push((n>>i)&1);
+  bytes.forEach(b=>{ for(let i=7;i>=0;i--) bits.push((b>>i)&1); });
+  bits.push(0,0,0,0);
+  while(bits.length%8) bits.push(0);
+  const pad=[0b11101100,0b00010001]; let pi=0;
+  while(bits.length<28*8){
+    for(let i=7;i>=0;i--) bits.push((pad[pi%2]>>i)&1); pi++;
+  }
+  bits=bits.slice(0,28*8);
+  const cws=[];
+  for(let i=0;i<bits.length;i+=8){
+    let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; cws.push(b);
+  }
+  const ec=rsEncode(cws);
+  const all=[...cws,...ec];
+  const allBits=[];
+  all.forEach(cw=>{ for(let i=7;i>=0;i--) allBits.push((cw>>i)&1); });
+
+  const S=25;
+  const mat=Array.from({length:S},()=>new Array(S).fill(null));
+  function pfinder(r,c){
+    for(let i=0;i<7;i++) for(let j=0;j<7;j++){
+      const v=(i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))?1:0;
+      if(r+i<S&&c+j<S) mat[r+i][c+j]=v;
+    }
+  }
+  pfinder(0,0);pfinder(0,18);pfinder(18,0);
+  for(let i=0;i<9;i++){
+    [[8,i],[i,8],[8,S-1-i],[S-1-i,8]].forEach(([r,c])=>{
+      if(r>=0&&r<S&&c>=0&&c<S&&mat[r][c]===null) mat[r][c]=0;
+    });
+  }
+  mat[4][17]=1;mat[8][17]=0;
+  for(let i=8;i<17;i++){
+    if(mat[6][i]===null) mat[6][i]=i%2===0?1:0;
+    if(mat[i][6]===null) mat[i][6]=i%2===0?1:0;
+  }
+  const fmt=[1,0,1,0,1,0,0,0,0,0,1,0,0,1,0];
+  [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]].forEach(([r,c],i)=>mat[r][c]=fmt[i]);
+  [[17,8],[18,8],[19,8],[20,8],[21,8],[22,8],[23,8],[24,8],[8,24],[8,23],[8,22],[8,21],[8,20],[8,19],[8,18]].forEach(([r,c],i)=>mat[r][c]=fmt[i]);
+  const reserved=new Set();
+  for(let r=0;r<S;r++) for(let c=0;c<S;c++) if(mat[r][c]!==null) reserved.add(r*S+c);
+  let bi=0,col=S-1,up=true;
+  while(col>0){
+    if(col===6) col--;
+    const rows=up?Array.from({length:S},(_,i)=>S-1-i):Array.from({length:S},(_,i)=>i);
+    rows.forEach(row=>{
+      [0,1].forEach(dc=>{
+        const c=col-dc;
+        if(!reserved.has(row*S+c)&&c>=0&&c<S){
+          let bit=bi<allBits.length?allBits[bi++]:0;
+          if((row+c)%2===0) bit^=1;
+          mat[row][c]=bit;
+        }
+      });
+    });
+    col-=2; up=!up;
+  }
+  for(let r=0;r<S;r++) for(let c=0;c<S;c++) if(mat[r][c]===null) mat[r][c]=0;
+  return mat;
+}
+
+const qrGenerated={};
+function generateQR(slug){
+  if(qrGenerated[slug]) return;
+  const urls={arctic:'https://sweetdrop.com/arctic',dusk:'https://sweetdrop.com/dusk',bloom:'https://sweetdrop.com/bloom',sol:'https://sweetdrop.com/sol'};
+  const colors={arctic:'#0284c7',dusk:'#7c3aed',bloom:'#db2777',sol:'#d97706'};
+  const canvas=document.getElementById('qr-'+slug);
+  if(!canvas) return;
+  try{
+    const mat=buildQR(urls[slug]);
+    const ctx=canvas.getContext('2d');
+    const S=mat.length, cell=Math.floor(200/(S+6)), q=3;
+    canvas.width=canvas.height=(S+q*2)*cell;
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle=colors[slug]||'#1e1147';
+    for(let r=0;r<S;r++) for(let c=0;c<S;c++) if(mat[r][c]) ctx.fillRect((q+c)*cell,(q+r)*cell,cell,cell);
+    qrGenerated[slug]=true;
+  } catch(e){ console.error('QR error:',e); }
+}
+
+// Handle URL hash for direct product links
+function handleHash(){
+  const h=window.location.hash.replace('#','');
+  if(['arctic','dusk','bloom','sol'].includes(h)) showProduct(h);
+}
+window.addEventListener('hashchange',handleHash);
+handleHash();
+</script>
+</body>
+</html>
